@@ -11,28 +11,40 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip project
+      - name: Prepare project
         run: |
-          mkdir -p _src
-          Z="$(ls *VidPlay*.zip | head -n 1)"
-          echo "Using: $Z"
-          unzip -q "$Z" -d _src
-          echo "PROJECT_DIR=$(dirname "$(find _src -name settings.gradle.kts | head -n 1)")" >> $GITHUB_ENV
+          if [ -f package.json ]; then
+            D=.
+          else
+            Z="$(ls *Ned_Player*.zip | head -n 1)"
+            mkdir -p _src && unzip -q "$Z" -d _src
+            D="$(dirname "$(find _src -name capacitor.config.json | head -n 1)")"
+          fi
+          echo "PROJECT_DIR=$D" >> $GITHUB_ENV
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.7
+      - name: Install and add Android
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
 
       - name: Build debug APK
-        working-directory: ${{ env.PROJECT_DIR }}
-        run: gradle assembleDebug --no-daemon
+        working-directory: ${{ env.PROJECT_DIR }}/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
-          name: VidPlay-debug-apk
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          name: Ned_Player-debug-apk
+          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/*.apk
