@@ -13,10 +13,11 @@ jobs:
 
       - name: Prepare project
         run: |
-          if [ -f package.json ]; then
+          if [ -f capacitor.config.json ]; then
             D=.
           else
-            Z="$(ls *Ned_Player*.zip | head -n 1)"
+            Z="$(ls *Ned_Player*.zip 2>/dev/null | head -n 1)"
+            [ -z "$Z" ] && { echo "Ned_Player.zip not found in repo root"; exit 1; }
             mkdir -p _src && unzip -q "$Z" -d _src
             D="$(dirname "$(find _src -name capacitor.config.json | head -n 1)")"
           fi
